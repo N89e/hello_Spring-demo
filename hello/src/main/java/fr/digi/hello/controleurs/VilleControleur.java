@@ -1,13 +1,17 @@
 package fr.digi.hello.controleurs;
 
-import fr.digi.hello.dao.DepartementDao;
 import fr.digi.hello.dto.VilleDto;
+import fr.digi.hello.exceptionPersonal.FunctionalException;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
+import fr.digi.hello.repository.DepartementRepository;
+import fr.digi.hello.services.GetVilleService;
 import fr.digi.hello.services.VilleService;
 import fr.digi.hello.validators.VilleValidator;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
@@ -15,78 +19,159 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Contrôleur REST pour gérer les opérations sur les villes.
- * Expose des endpoints pour créer, lire, modifier et supprimer des villes.
+ * Contrôleur REST pour gérer les opérations sur les {@link Ville}.
+ * <p>
+ * Expose des endpoints permettant :
+ * <ul>
+ *   <li>La récupération des villes par critères</li>
+ *   <li>La création d'une nouvelle ville</li>
+ *   <li>La modification (par nom ou id)</li>
+ *   <li>La suppression</li>
+ * </ul>
  */
 @RestController
 @RequestMapping("/villes")
 public class VilleControleur {
 
     private final VilleService villeService;
-    private final DepartementDao departementDao;
+    private final GetVilleService getVilleService;
+    private final DepartementRepository departementRepository;
     private final VilleValidator villeValidator;
 
     /**
      * Constructeur injectant les dépendances nécessaires.
      *
-     * @param villeService     service gérant les opérations métiers sur les villes
-     * @param departementDao   DAO pour accéder aux départements
-     * @param villeValidator   validateur personnalisé pour les villes
+     * @param villeService          service gérant les opérations métiers sur les villes
+     * @param getVilleService       service dédié à la récupération des villes
+     * @param departementRepository repository pour accéder aux départements
+     * @param villeValidator        validateur personnalisé pour les villes
      */
-    public VilleControleur(VilleService villeService, DepartementDao departementDao, VilleValidator villeValidator) {
+    public VilleControleur(VilleService villeService,
+                           GetVilleService getVilleService,
+                           DepartementRepository departementRepository,
+                           VilleValidator villeValidator) {
         this.villeService = villeService;
-        this.departementDao = departementDao;
+        this.getVilleService = getVilleService;
+        this.departementRepository = departementRepository;
         this.villeValidator = villeValidator;
     }
 
     /**
      * Récupère la liste de toutes les villes.
      *
-     * @return liste des villes sous forme de DTO
+     * @return Liste des villes sous forme de {@link VilleDto}
      */
     @GetMapping
     public List<VilleDto> getAllVilles() {
-        List<Ville> villes = villeService.extractVilles();
-        return villes.stream()
-                .map(MapperUtil::toVilleDto)
-                .toList();
+        List<Ville> villes = getVilleService.extractVilles();
+        return villes.stream().map(MapperUtil::toVilleDto).toList();
     }
 
     /**
-     * Récupère une ville par son identifiant.
+     * Recherche des villes par début de nom.
      *
-     * @param id identifiant de la ville
-     * @return ville trouvée ou 404 si non trouvée
+     * @param nom préfixe du nom de la ville
+     * @return Liste des {@link Ville} correspondantes
+     * @throws FunctionalException si une erreur métier survient
      */
-    @GetMapping("/{id}")
-    public ResponseEntity<VilleDto> getVilleParId(@PathVariable int id) {
-        return villeService.extractVille(id)
-                .map(MapperUtil::toVilleDto)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @GetMapping("/villes/nom")
+    public ResponseEntity<?> getByNom(@RequestParam String nom) throws FunctionalException {
+        List<Ville> villes = getVilleService.findByNomStartingWith(nom);
+        return ResponseEntity.ok(villes);
     }
 
     /**
-     * Récupère une ville par son nom.
+     * Récupère les villes dont la population est supérieure à une valeur minimale.
      *
-     * @param nom nom de la ville
-     * @return ville trouvée ou 404 si non trouvée
+     * @param min population minimale
+     * @return Liste des {@link Ville}
+     * @throws FunctionalException si une erreur métier survient
      */
-    @GetMapping("/nom/{nom}")
-    public ResponseEntity<VilleDto> getVilleParNom(@PathVariable String nom) {
-        return villeService.extractVille(nom)
-                .map(MapperUtil::toVilleDto)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @GetMapping("/popmin/{min}")
+    public List<Ville> getByPopMin(@PathVariable int min) throws FunctionalException {
+        List<Ville> villes = getVilleService.findByPopulationGreaterThan(min);
+        return ResponseEntity.ok(villes).getBody();
+    }
+
+    /**
+     * Récupère les villes dont la population est comprise entre une borne min et max.
+     *
+     * @param min population minimale
+     * @param max population maximale
+     * @return Liste des {@link Ville}
+     * @throws FunctionalException si une erreur métier survient
+     */
+    @GetMapping("/poprange")
+    public List<Ville> getByPopRange(@RequestParam int min, @RequestParam int max) throws FunctionalException {
+        List<Ville> villes = getVilleService.findByPopulationBetween(min, max);
+        return ResponseEntity.ok(villes).getBody();
+    }
+
+    /**
+     * Récupère les villes d’un département dont la population est supérieure à une valeur donnée.
+     *
+     * @param code code du département
+     * @param min  population minimale
+     * @return Liste des {@link Ville}
+     * @throws FunctionalException en cas d’erreur métier
+     */
+    @GetMapping("/departement/{code}/popmin")
+    public List<Ville> getByDepartementAndPopMin(@PathVariable String code, @RequestParam int min) throws FunctionalException {
+        List<Ville> villes = getVilleService.findByDepartementAndPopulationGreaterThan(code, min);
+        return ResponseEntity.ok(villes).getBody();
+    }
+
+    /**
+     * Récupère les villes d’un département dont la population est comprise dans un intervalle.
+     *
+     * @param code code du département
+     * @param min  borne minimale
+     * @param max  borne maximale
+     * @return Liste des {@link Ville}
+     * @throws FunctionalException en cas d’erreur métier
+     */
+    @GetMapping("/departement/{code}/poprange")
+    public List<Ville> getByDepartementAndPopRange(@PathVariable String code, @RequestParam int min, @RequestParam int max) throws FunctionalException {
+        List<Ville> villes = getVilleService.findByDepartementAndPopulationBetween(code, min, max);
+        return ResponseEntity.ok(villes).getBody();
+    }
+
+    /**
+     * Récupère les N villes les plus peuplées d’un département.
+     *
+     * @param code code du département
+     * @param n    nombre de villes à retourner
+     * @return Liste des {@link Ville} les plus peuplées
+     * @throws FunctionalException si aucune ville n’est trouvée
+     */
+    @GetMapping("/departement/{code}/top")
+    public List<Ville> getTopNVillesByDepartement(@PathVariable String code, @RequestParam int n) throws FunctionalException  {
+        List<Ville> villes = getVilleService.findTopNVillesByDepartement(code, n);
+        return ResponseEntity.ok(villes).getBody();
+    }
+
+    /**
+     * Récupère la liste paginée des villes.
+     *
+     * @param page numéro de la page (0 par défaut)
+     * @param size taille de la page (20 par défaut)
+     * @return Une page d’objets {@link Ville}
+     * @throws FunctionalException si une erreur survient
+     */
+    @GetMapping("/villes/paged")
+    public Page<Ville> getAllPaged(@RequestParam(defaultValue = "0") int page,
+                                   @RequestParam(defaultValue = "20") int size) throws FunctionalException  {
+        Page<Ville> villes = getVilleService.findAllPaged(PageRequest.of(page, size));
+        return ResponseEntity.ok(villes).getBody();
     }
 
     /**
      * Crée une nouvelle ville.
-     * Valide les données reçues et vérifie l'existence du département associé.
+     * Valide les données reçues et vérifie l’existence du département associé.
      *
      * @param villeDto      données de la ville au format DTO
      * @param bindingResult résultat de la validation
-     * @return liste mise à jour des villes ou erreurs de validation
+     * @return Liste mise à jour des {@link VilleDto} ou erreurs de validation
      */
     @PostMapping
     public ResponseEntity<?> createVille(@Valid @RequestBody VilleDto villeDto, BindingResult bindingResult) {
@@ -101,36 +186,33 @@ public class VilleControleur {
             return ResponseEntity.badRequest().body(erreurs);
         }
 
-        // Récupérer département (par code ou nom)
-        Departement departement = departementDao.findByCodeIgnoreCase(villeDto.getCodeDpt().trim())
+        // Vérifie l’existence du département
+        Departement departement = departementRepository.findByCode(villeDto.getCodeDpt().trim())
                 .orElse(null);
         if (departement == null && villeDto.getNomDepartement() != null) {
-            departement = departementDao.findByNomIgnoreCase(villeDto.getNomDepartement().trim())
+            departement = departementRepository.findByNom(villeDto.getNomDepartement().trim())
                     .orElse(null);
         }
 
         Ville ville = MapperUtil.toVille(villeDto, departement);
         List<Ville> villes = villeService.insertVille(ville);
-
         List<VilleDto> dtos = villes.stream().map(MapperUtil::toVilleDto).toList();
 
         return ResponseEntity.ok(dtos);
     }
 
-
     /**
-     * Modifie une ville identifiée par son nom.
-     * Valide les données et vérifie que le département existe.
+     * Met à jour une ville identifiée par son nom.
      *
-     * @param nom           nom de la ville à modifier
-     * @param villeDto      données modifiées de la ville au format DTO
-     * @param bindingResult résultat de la validation
-     * @return liste mise à jour des villes ou erreurs de validation
+     * @param nom           nom actuel de la ville cible
+     * @param villeDto      nouvelles données
+     * @param bindingResult résultat de validation
+     * @return Liste mise à jour des {@link VilleDto} ou erreurs
      */
     @PutMapping("/nom/{nom}")
     public ResponseEntity<?> updateVilleByNom(@PathVariable String nom,
-                                         @Valid @RequestBody VilleDto villeDto,
-                                         BindingResult bindingResult) {
+                                              @Valid @RequestBody VilleDto villeDto,
+                                              BindingResult bindingResult) {
 
         villeValidator.validate(villeDto, bindingResult);
         if (bindingResult.hasErrors()) {
@@ -143,42 +225,36 @@ public class VilleControleur {
 
         Departement departement = null;
 
-        // Vérification via code département en priorité
+        // Vérifie code département en priorité
         if (villeDto.getCodeDpt() != null && !villeDto.getCodeDpt().isBlank()) {
-            departement = departementDao.findByCodeIgnoreCase(villeDto.getCodeDpt())
-                    .orElse(null);
+            departement = departementRepository.findByCode(villeDto.getCodeDpt()).orElse(null);
             if (departement == null) {
                 return ResponseEntity.badRequest().body("Code département introuvable : " + villeDto.getCodeDpt());
             }
-        }
-        // Sinon on peut utiliser nom de département
-        else if (villeDto.getNomDepartement() != null && !villeDto.getNomDepartement().isBlank()) {
-            departement = departementDao.findByNomIgnoreCase(villeDto.getNomDepartement())
-                    .orElse(null);
+        } else if (villeDto.getNomDepartement() != null && !villeDto.getNomDepartement().isBlank()) {
+            departement = departementRepository.findByNom(villeDto.getNomDepartement()).orElse(null);
             if (departement == null) {
                 return ResponseEntity.badRequest().body("Nom département introuvable : " + villeDto.getNomDepartement());
             }
         }
 
         Ville villeModifiee = MapperUtil.toVille(villeDto, departement);
-
         List<Ville> villes = villeService.modifierVilleParNom(nom, villeModifiee);
-
         List<VilleDto> dtos = villes.stream().map(MapperUtil::toVilleDto).toList();
 
         return ResponseEntity.ok(dtos);
     }
+
     /**
-     * Modifie une ville identifiée par son identifiant.
-     * Valide les données et vérifie que le département existe.
+     * Met à jour une ville identifiée par son identifiant.
      *
-     * @param id           nom de la ville à modifier
-     * @param villeDto      données modifiées de la ville au format DTO
-     * @param bindingResult résultat de la validation
-     * @return liste mise à jour des villes ou erreurs de validation
+     * @param id            identifiant de la ville cible
+     * @param villeDto      nouvelles données
+     * @param bindingResult résultat de validation
+     * @return Liste mise à jour des {@link VilleDto} ou erreurs
      */
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateVille(@PathVariable Integer id,
+    public ResponseEntity<?> updateVille(@PathVariable Long id,
                                          @Valid @RequestBody VilleDto villeDto,
                                          BindingResult bindingResult) {
 
@@ -193,38 +269,30 @@ public class VilleControleur {
 
         Departement departement = null;
 
-        // Vérification via code département en priorité
         if (villeDto.getCodeDpt() != null && !villeDto.getCodeDpt().isBlank()) {
-            departement = departementDao.findByCodeIgnoreCase(villeDto.getCodeDpt())
-                    .orElse(null);
+            departement = departementRepository.findByCode(villeDto.getCodeDpt()).orElse(null);
             if (departement == null) {
                 return ResponseEntity.badRequest().body("Code département introuvable : " + villeDto.getCodeDpt());
             }
-        }
-        // Sinon on peut utiliser nom de département
-        else if (villeDto.getNomDepartement() != null && !villeDto.getNomDepartement().isBlank()) {
-            departement = departementDao.findByNomIgnoreCase(villeDto.getNomDepartement())
-                    .orElse(null);
+        } else if (villeDto.getNomDepartement() != null && !villeDto.getNomDepartement().isBlank()) {
+            departement = departementRepository.findByNom(villeDto.getNomDepartement()).orElse(null);
             if (departement == null) {
                 return ResponseEntity.badRequest().body("Nom département introuvable : " + villeDto.getNomDepartement());
             }
         }
 
         Ville villeModifiee = MapperUtil.toVille(villeDto, departement);
-
         List<Ville> villes = villeService.modifierVille(id, villeModifiee);
-
         List<VilleDto> dtos = villes.stream().map(MapperUtil::toVilleDto).toList();
 
         return ResponseEntity.ok(dtos);
     }
-
 
     /**
      * Supprime une ville par son nom.
      *
-     * @param nom nom de la ville à supprimer
-     * @return liste mise à jour des villes
+     * @param nom nom de la ville
+     * @return Liste mise à jour des {@link VilleDto}
      */
     @DeleteMapping("/nom/{nom}")
     public ResponseEntity<List<VilleDto>> deleteVille(@PathVariable String nom) {
@@ -236,11 +304,11 @@ public class VilleControleur {
     /**
      * Supprime une ville par son identifiant.
      *
-     * @param id nom de la ville à supprimer
-     * @return liste mise à jour des villes
+     * @param id identifiant de la ville
+     * @return Liste mise à jour des {@link VilleDto}
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<List<VilleDto>> deleteVilleById(@PathVariable Integer id) {
+    public ResponseEntity<List<VilleDto>> deleteVilleById(@PathVariable Long id) {
         List<Ville> villes = villeService.supprimerVille(id);
         List<VilleDto> dtos = villes.stream().map(MapperUtil::toVilleDto).toList();
         return ResponseEntity.ok(dtos);

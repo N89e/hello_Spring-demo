@@ -2,6 +2,7 @@ package fr.digi.hello.validators;
 
 import fr.digi.hello.dto.DepartementDto;
 import fr.digi.hello.dto.VilleDto;
+import fr.digi.hello.repository.VilleRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
@@ -11,19 +12,23 @@ import org.springframework.validation.Validator;
  * <p>
  * Vérifie la validité des propriétés d’une ville avant traitement
  * métier ou persistance.
+ * </p>
  */
 @Component
 public class VilleValidator implements Validator {
 
     private final DepartementValidator departementValidator;
+    private final VilleRepository villeRepository;
 
     /**
-     * Constructeur avec injection du validateur de département.
+     * Constructeur avec injection du validateur de département et du repository de ville.
      *
      * @param departementValidator validateur utilisé pour vérifier le département associé
+     * @param villeRepository      repository pour accéder aux données des villes
      */
-    public VilleValidator(DepartementValidator departementValidator) {
+    public VilleValidator(DepartementValidator departementValidator, VilleRepository villeRepository) {
         this.departementValidator = departementValidator;
+        this.villeRepository = villeRepository;
     }
 
     /**
@@ -39,6 +44,14 @@ public class VilleValidator implements Validator {
 
     /**
      * Effectue la validation d’un {@link VilleDto}.
+     * <p>
+     * Ajoute des erreurs dans l'objet {@link Errors} en cas d'invalidité :
+     * <ul>
+     *     <li>Nom absent, contenant des chiffres, commençant par un tiret ou trop court.</li>
+     *     <li>Nombre d’habitants absent ou inférieur à 1.</li>
+     *     <li>Validation du département associé si nom de département ou code sont renseignés.</li>
+     * </ul>
+     * </p>
      *
      * @param target objet à valider (doit être de type {@link VilleDto})
      * @param errors collecteur des erreurs de validation détectées
@@ -47,6 +60,7 @@ public class VilleValidator implements Validator {
     public void validate(Object target, Errors errors) {
         VilleDto ville = (VilleDto) target;
 
+        // Validation du nom
         if (ville.getNom() == null || ville.getNom().trim().isEmpty()) {
             errors.rejectValue("nom", "NomVide", "Le nom ne peut pas être vide");
         } else {
@@ -60,12 +74,14 @@ public class VilleValidator implements Validator {
             }
         }
 
+        // Validation du nombre d'habitants
         if (ville.getNbHabitants() == null) {
             errors.rejectValue("nbHabitants", "NbHabitantsVide", "Le nombre d'habitants est obligatoire");
         } else if (ville.getNbHabitants() <= 0) {
             errors.rejectValue("nbHabitants", "NbHabitantsInvalide", "Le nombre d'habitants doit être supérieur ou égal à 1");
         }
 
+        // Validation du département associé si présent
         if (ville.getNomDepartement() != null || ville.getCodeDpt() != null) {
             DepartementDto departementDto = new DepartementDto();
             departementDto.setNom(ville.getNomDepartement());

@@ -1,7 +1,7 @@
 package fr.digi.hello.services;
 
-import fr.digi.hello.dao.VilleDao;
 import fr.digi.hello.items.Ville;
+import fr.digi.hello.repository.VilleRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
@@ -11,105 +11,76 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Service métier pour la gestion des villes.
+ * Service métier pour la gestion des {@link Ville}.
  * <p>
- * Fournit des opérations CRUD et des méthodes de recherche
- * par identifiant ou par nom.
+ * Fournit des opérations CRUD ainsi que des méthodes pour modifier ou supprimer
+ * les villes en se basant sur leur identifiant ou leur nom.
+ * </p>
  */
 @Service
 @Transactional
 public class VilleService {
 
-    private final VilleDao villeDao;
+    private final VilleRepository villeRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     /**
-     * Constructeur avec injection du DAO.
+     * Constructeur avec injection du repository de ville.
      *
-     * @param villeDao DAO permettant l'accès aux données des villes
+     * @param villeRepository repository pour l’accès aux données des villes
      */
-    public VilleService(VilleDao villeDao) {
-        this.villeDao = villeDao;
+    public VilleService(VilleRepository villeRepository) {
+        this.villeRepository = villeRepository;
     }
 
     /**
-     * Récupère toutes les villes.
-     *
-     * @return liste des villes
-     */
-    public List<Ville> extractVilles() {
-        return entityManager.createQuery("SELECT v FROM Ville v", Ville.class)
-                .getResultList();
-    }
-
-    /**
-     * Recherche une ville par identifiant.
-     *
-     * @param id identifiant de la ville
-     * @return un {@link Optional} contenant la ville si trouvée
-     */
-    public Optional<Ville> extractVille(Integer id) {
-        return villeDao.findById(id);
-    }
-
-    /**
-     * Recherche une ville par nom (insensible à la casse).
-     *
-     * @param nom nom de la ville
-     * @return un {@link Optional} contenant la ville si trouvée
-     */
-    public Optional<Ville> extractVille(String nom) {
-        List<Ville> villes = entityManager.createQuery(
-                        "SELECT v FROM Ville v WHERE LOWER(v.nom) = LOWER(:nom)", Ville.class)
-                .setParameter("nom", nom)
-                .getResultList();
-
-        return villes.stream().findFirst();
-    }
-
-    /**
-     * Insère une nouvelle ville.
+     * Insère une nouvelle ville en base.
      *
      * @param ville ville à sauvegarder
-     * @return liste mise à jour des villes
+     * @return liste complète des villes après insertion
      */
     public List<Ville> insertVille(Ville ville) {
-        villeDao.save(ville);
-        return villeDao.findAll();
+        villeRepository.save(ville);
+        return villeRepository.findAll();
     }
 
     /**
-     * Met à jour une ville existante en fonction de son identifiant.
+     * Met à jour une ville existante identifiée par son identifiant.
+     * <p>
+     * Met à jour le nom, la population et le département si fournis.
+     * </p>
      *
-     * @param idVille identifiant de la ville à modifier
-     * @param villeModifie données modifiées
-     * @return liste mise à jour des villes
+     * @param idVille     identifiant de la ville à modifier
+     * @param villeModifie données modifiées à appliquer
+     * @return liste complète des villes après modification
      */
-    public List<Ville> modifierVille(Integer idVille, Ville villeModifie) {
-        Optional<Ville> opt = villeDao.findById(idVille);
+    public List<Ville> modifierVille(Long idVille, Ville villeModifie) {
+        Optional<Ville> opt = villeRepository.findById(idVille);
         if (opt.isPresent()) {
             Ville ville = opt.get();
             ville.setNom(villeModifie.getNom().toLowerCase());
             ville.setNbHabitants(villeModifie.getNbHabitants());
 
-            // Mise à jour du département si différent et non nul
             if (villeModifie.getDepartement() != null) {
                 ville.setDepartement(villeModifie.getDepartement());
             }
 
-            villeDao.save(ville);
+            villeRepository.save(ville);
         }
-        return villeDao.findAll();
+        return villeRepository.findAll();
     }
 
     /**
-     * Met à jour une ville existante en fonction de son nom.
+     * Met à jour une ville identifiée par son nom (insensible à la casse).
+     * <p>
+     * Met à jour nom, nombre d’habitants et département si les valeurs sont fournies.
+     * </p>
      *
-     * @param nom nom actuel de la ville
-     * @param villeModifiee données modifiées
-     * @return liste mise à jour des villes
+     * @param nom            nom actuel de la ville
+     * @param villeModifiee données modifiées à appliquer
+     * @return liste complète des villes après modification
      */
     public List<Ville> modifierVilleParNom(String nom, Ville villeModifiee) {
         List<Ville> villes = entityManager.createQuery(
@@ -137,26 +108,25 @@ public class VilleService {
                 .getResultList();
     }
 
-
     /**
-     * Supprime une ville par identifiant.
+     * Supprime une ville identifiée par son identifiant.
      *
-     * @param idVille identifiant de la ville
-     * @return liste mise à jour des villes
+     * @param idVille identifiant de la ville à supprimer
+     * @return liste complète des villes après suppression
      */
-    public List<Ville> supprimerVille(Integer idVille) {
-        villeDao.deleteById(idVille);
-        return villeDao.findAll();
+    public List<Ville> supprimerVille(Long idVille) {
+        villeRepository.deleteById(idVille);
+        return villeRepository.findAll();
     }
 
     /**
-     * Supprime une ville par nom.
+     * Supprime une ville identifiée par son nom (insensible à la casse).
      *
      * @param nom nom de la ville à supprimer
-     * @return liste mise à jour des villes
+     * @return liste complète des villes après suppression
      */
     public List<Ville> supprimerVilleParNom(String nom) {
-        Optional<Ville> opt = villeDao.findByNomIgnoreCase(nom);
+        Optional<Ville> opt = villeRepository.findByNom(nom).stream().findFirst();
         if (opt.isPresent()) {
             List<Ville> villes = entityManager.createQuery(
                             "SELECT v FROM Ville v WHERE LOWER(v.nom) = LOWER(:nom)", Ville.class)
@@ -165,7 +135,6 @@ public class VilleService {
             Ville ville = villes.get(0);
             entityManager.remove(ville);
         }
-
         return entityManager.createQuery("SELECT v FROM Ville v", Ville.class)
                 .getResultList();
     }

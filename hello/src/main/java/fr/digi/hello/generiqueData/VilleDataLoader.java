@@ -1,64 +1,105 @@
 package fr.digi.hello.generiqueData;
 
-import fr.digi.hello.dao.DepartementDao;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
-import fr.digi.hello.dao.VilleDao;
+import fr.digi.hello.repository.DepartementRepository;
+import fr.digi.hello.repository.VilleRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+
 /**
- * Chargement initial des données pour les villes.
- * Cette classe insère dans la base des villes avec leur département associé, uniquement si la table est vide.
- * Elle est exécutée automatiquement au démarrage de l'application.
+ * Composant Spring qui charge initialement les données des villes à partir d’un fichier CSV.
+ * <p>
+ * Cette classe implémente {@link CommandLineRunner} pour exécuter la méthode {@link #run(String...)}
+ * automatiquement au démarrage de l’application.
+ * <p>
+ * Le chargement des villes s’effectue uniquement si la table correspondante est vide,
+ * afin d’éviter les doublons en cas de redémarrage de l’application.
+ * <p>
+ * Le fichier CSV doit être présent dans le classpath sous /src/main/resources avec le nom {@code villes.csv}.
+ * Le CSV doit contenir au minimum les colonnes suivantes séparées par des points-virgules :
+ * nom;population;codeDépartement (au moins 4 colonnes selon ce code d’extraction).
+ * <p>
+ * Chaque ligne est lue, validée, et la ville est liée à un département existant (via le code département).
+ * Toute erreur (format invalide, département introuvable) est loguée à la console pour information.
+ * </p>
  */
 @Component
-@Order(2)  // Ordre d’exécution si plusieurs loaders
+@Order(2)  // S’exécute après le loader des départements (ordre 1)
 public class VilleDataLoader implements CommandLineRunner {
 
-    private final VilleDao villeDao;
-    private final DepartementDao departementDao;
+    private final VilleRepository villeRepository;
+    private final DepartementRepository departementRepository;
 
     /**
-     * Constructeur avec injection des DAO nécessaires.
+     * Constructeur avec injection des repositories nécessaires.
      *
-     * @param villeDao       DAO pour l'entité Ville
-     * @param departementDao DAO pour l'entité Departement
+     * @param villeRepository       repository d’accès aux villes
+     * @param departementRepository repository d’accès aux départements
      */
-    public VilleDataLoader(VilleDao villeDao, DepartementDao departementDao) {
-        this.villeDao = villeDao;
-        this.departementDao = departementDao;
+    public VilleDataLoader(VilleRepository villeRepository, DepartementRepository departementRepository) {
+        this.villeRepository = villeRepository;
+        this.departementRepository = departementRepository;
     }
 
     /**
-     * Recherche un département par son nom (insensible à la casse).
-     * Lance une exception si le département n'est pas trouvé.
+     * Charge les données des villes depuis un fichier CSV lors du démarrage.
      *
-     * @param nom nom du département recherché
-     * @return le département correspondant
-     * @throws RuntimeException si aucun département ne correspond au nom donné
-     */
-    private Departement getDepartementByName(String nom) {
-        return departementDao.findByNomIgnoreCase(nom)
-                .orElseThrow(() -> new RuntimeException("Département '" + nom + "' non trouvé"));
-    }
-
-    /**
-     * Méthode appelée automatiquement au démarrage de l’application.
-     * Charge des villes prédéfinies associées à leurs départements si la table des villes est vide.
-     *
-     * @param args arguments de la ligne de commande (non utilisés)
-     * @throws Exception en cas d’erreur lors de l’insertion
+     * @param args arguments passés au démarrage (non utilisés)
+     * @throws Exception en cas de problème lors de la lecture ou de l’insertion
      */
     @Override
     public void run(String... args) throws Exception {
-        if (villeDao.count() == 0) {
-            villeDao.save(new Ville(null, "Nîmes", 150000, getDepartementByName("Gard")));
-            villeDao.save(new Ville(null, "Lyon", 515695, getDepartementByName("Rhône")));
-            villeDao.save(new Ville(null, "Marseille", 861635, getDepartementByName("Bouches-du-Rhône")));
-            villeDao.save(new Ville(null, "Toulouse", 479553, getDepartementByName("La Haute-Garonne")));
-            villeDao.save(new Ville(null, "Nice", 342669, getDepartementByName("Alpes-Maritimes")));
+        // Ne rien faire si des villes existent déjà en base
+        if (villeRepository.count() > 0) {
+            return;
+        }
+
+        // Chargement du fichier CSV depuis le classpath
+        try (InputStream is = getClass().getResourceAsStream("/villes.csv")) {
+            if (is == null) {
+                throw new RuntimeException("Fichier villes.csv introuvable dans src/main/resources");
+            }
+
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
+                String line = br.readLine(); // lecture de l'en-tête, ignorée
+
+                while ((line = br.readLine()) != null) {
+                    String[] parts = line.split(";");
+
+                    if (parts.length < 4) {
+                        System.out.println("Ligne ignorée (format invalide) : " + line);
+                        continue;
+                    }
+
+                    String codeDept = parts[3].trim();
+                    String nbHabitantsStr = parts[2].trim();
+                    String nom = parts[1].trim();
+
+                    if (nom.isEmpty()) {
+                        System.out.println("Ville sans nom ignorée : " + line);
+                        continue;
+                    }
+
+                    int nbHabitants = 0;
+                    try {
+                        nbHabitants = Integer.parseInt(nbHabitantsStr);
+                    } catch (NumberFormatException e) {
+                        System.out.println("Population invalide pour la ville " + nom + ", valeur : " + nbHabitantsStr + ". Mise à 0 par défaut.");
+                    }
+
+                    Departement dept = departementRepository.findByCode(codeDept)
+                            .orElseThrow(() -> new RuntimeException("Département code '" + codeDept + "' introuvable pour ville " + nom));
+
+                    Ville ville = new Ville(null, nom, nbHabitants, dept);
+                    villeRepository.save(ville);
+                }
+            }
         }
     }
 }

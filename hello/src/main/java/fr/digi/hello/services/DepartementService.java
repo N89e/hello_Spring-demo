@@ -1,7 +1,7 @@
 package fr.digi.hello.services;
 
-import fr.digi.hello.dao.DepartementDao;
 import fr.digi.hello.items.Departement;
+import fr.digi.hello.repository.DepartementRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
@@ -11,10 +11,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Service métier pour la gestion des départements.
+ * Service gérant la logique métier liée aux {@link Departement}.
  * <p>
- * Fournit des méthodes pour rechercher, insérer, modifier et supprimer
- * des départements via {@link DepartementDao} et l’API {@link EntityManager}.
+ * Fournit des opérations d'insertion, de modification et de suppression
+ * des départements, avec accès à la base via {@link DepartementRepository}
+ * et {@link EntityManager} pour certaines requêtes personnalisées.
+ * </p>
  */
 @Service
 @Transactional
@@ -23,96 +25,58 @@ public class DepartementService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    private final DepartementDao departementDao;
+    private final DepartementRepository departementRepository;
 
     /**
-     * Constructeur avec injection du DAO.
+     * Constructeur avec injection du {@link DepartementRepository}.
      *
-     * @param departementDao DAO pour accéder aux données des départements
+     * @param departementRepository repository d’accès aux départements
      */
-    public DepartementService(DepartementDao departementDao) {
-        this.departementDao = departementDao;
+    public DepartementService(DepartementRepository departementRepository) {
+        this.departementRepository = departementRepository;
     }
 
     /**
-     * Recherche un département par son code.
+     * Insère un nouveau département en base.
      *
-     * @param code code du département
-     * @return un {@link Optional} contenant le département s’il existe
-     */
-    public Optional<Departement> findByCode(String code) {
-        return departementDao.findByCodeIgnoreCase(code);
-    }
-
-    /**
-     * Récupère l’ensemble des départements.
-     *
-     * @return liste des départements
-     */
-    public List<Departement> extractDepartements() {
-        return entityManager.createQuery("SELECT d FROM Departement d", Departement.class)
-                .getResultList();
-    }
-
-    /**
-     * Recherche un département par son identifiant.
-     *
-     * @param id identifiant du département
-     * @return un {@link Optional} contenant le département s’il existe
-     */
-    public Optional<Departement> extractDepartement(int id) {
-        return departementDao.findById(id);
-    }
-
-    /**
-     * Recherche un département par son nom (insensible à la casse).
-     *
-     * @param nom nom du département
-     * @return un {@link Optional} contenant le département s’il existe
-     */
-    public Optional<Departement> extractDepartement(String nom) {
-        List<Departement> departements = entityManager.createQuery(
-                        "SELECT d FROM Departement d WHERE LOWER(d.nom) = LOWER(:nom)", Departement.class)
-                .setParameter("nom", nom)
-                .getResultList();
-
-        return departements.stream().findFirst();
-    }
-
-    /**
-     * Insère un nouveau département.
-     *
-     * @param departement département à persister
-     * @return liste mise à jour des départements
+     * @param departement département à insérer
+     * @return liste complète des départements après insertion
      */
     public List<Departement> insertDepartement(Departement departement) {
-        departementDao.save(departement);
-        return departementDao.findAll();
+        departementRepository.save(departement);
+        return departementRepository.findAll();
     }
 
     /**
-     * Met à jour un département en fonction de son identifiant.
+     * Modifie un département existant identifié par son identifiant.
+     * <p>
+     * Si le département existe, ses attributs nom et code sont mis à jour.
+     * </p>
      *
-     * @param idDepartement identifiant du département à modifier
-     * @param departementModifie nouvelles données
-     * @return liste mise à jour des départements
+     * @param idDepartement  identifiant du département à modifier
+     * @param departementModifie données modifiées
+     * @return liste complète des départements après modification
      */
-    public List<Departement> modifierDepartement(int idDepartement, Departement departementModifie) {
-        Optional<Departement> opt = departementDao.findById(idDepartement);
+    public List<Departement> modifierDepartement(Long idDepartement, Departement departementModifie) {
+        Optional<Departement> opt = departementRepository.findById(idDepartement);
         if (opt.isPresent()) {
             Departement departement = opt.get();
             departement.setNom(departementModifie.getNom());
-            departementDao.save(departement);
+            departement.setCode(departementModifie.getCode());
+            departementRepository.save(departement);
         }
-        return departementDao.findAll();
+        return departementRepository.findAll();
     }
 
     /**
-     * Met à jour un département en fonction de son nom.
+     * Modifie un département existant identifié par son nom (insensible à la casse).
+     * <p>
+     * Sélectionne le premier département correspondant et met à jour ses attributs.
+     * </p>
      *
-     * @param nom nom du département actuel
-     * @param departementModifie nouvelles données
-     * @return liste mise à jour des départements
+     * @param nom            nom du département à modifier
+     * @param departementModifie données modifiées
+     * @return liste complète des départements après modification
      */
     public List<Departement> modifierDepartementParNom(String nom, Departement departementModifie) {
         List<Departement> departements = entityManager.createQuery(
@@ -132,24 +96,27 @@ public class DepartementService {
     }
 
     /**
-     * Supprime un département par identifiant.
+     * Supprime un département identifié par son identifiant.
      *
      * @param idDepartement identifiant du département à supprimer
-     * @return liste mise à jour des départements
+     * @return liste complète des départements après suppression
      */
-    public List<Departement> supprimerDepartement(int idDepartement) {
-        departementDao.deleteById(idDepartement);
-        return departementDao.findAll();
+    public List<Departement> supprimerDepartement(Long idDepartement) {
+        departementRepository.deleteById(idDepartement);
+        return departementRepository.findAll();
     }
 
     /**
-     * Supprime un département par son nom.
+     * Supprime un département identifié par son nom.
+     * <p>
+     * La suppression est effectuée via l’{@link EntityManager} pour gérer la persistance.
+     * </p>
      *
      * @param nom nom du département à supprimer
-     * @return liste mise à jour des départements
+     * @return liste complète des départements après suppression
      */
     public List<Departement> supprimerDepartementParNom(String nom) {
-        Optional<Departement> opt = departementDao.findByNomIgnoreCase(nom);
+        Optional<Departement> opt = departementRepository.findByNom(nom);
         if (opt.isPresent()) {
             Departement departement = opt.get();
 

@@ -8,7 +8,13 @@ import org.springframework.validation.Validator;
 /**
  * Validateur personnalisé pour les {@link DepartementDto}.
  * <p>
- * Vérifie que le code et le nom d’un département sont valides.
+ * Vérifie la validité des champs essentiels d’un département, à savoir :
+ * <ul>
+ *   <li>Le code du département ne doit pas être nul ou vide.</li>
+ *   <li>Le nom du département ne doit pas être nul, vide, contenir des chiffres,
+ *       commencer par un tiret, et doit avoir au moins 2 caractères.</li>
+ * </ul>
+ * </p>
  */
 @Component
 public class DepartementValidator implements Validator {
@@ -26,6 +32,13 @@ public class DepartementValidator implements Validator {
 
     /**
      * Valide un {@link DepartementDto}.
+     * <p>
+     * Ajoute des erreurs dans l'objet {@link Errors} en cas d'invalidité :
+     * <ul>
+     *   <li>Code département absent.</li>
+     *   <li>Nom absent, contient des chiffres, commence par un tiret, ou trop court.</li>
+     * </ul>
+     * </p>
      *
      * @param target objet à valider (doit être de type {@link DepartementDto})
      * @param errors objet collectant les erreurs de validation
@@ -45,11 +58,16 @@ public class DepartementValidator implements Validator {
         } else {
             String nomDept = departementDto.getNom().trim();
 
+            // Vérifie la présence de chiffres dans le nom
             if (nomDept.matches(".*\\d.*")) {
                 errors.rejectValue("nom", "FormatNomDepartement", "Le nom du département ne doit pas contenir de chiffres");
-            } else if (nomDept.startsWith("-")) {
+            }
+            // Vérifie que le nom ne commence pas par un tiret
+            else if (nomDept.startsWith("-")) {
                 errors.rejectValue("nom", "FormatNomDepartement", "Le nom du département ne doit pas commencer par un tiret");
-            } else if (nomDept.length() < 2) {
+            }
+            // Vérifie la longueur minimale du nom
+            else if (nomDept.length() < 2) {
                 errors.rejectValue("nom", "NomDepartementCourt", "Le nom du département doit contenir au moins 2 caractères");
             }
         }

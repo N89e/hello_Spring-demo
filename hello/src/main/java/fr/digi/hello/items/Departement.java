@@ -22,6 +22,7 @@ public class Departement {
     private String nom;
 
     /** Code officiel du département (ex: "33"). */
+    @Column(unique = true)
     private String code;
 
     /**

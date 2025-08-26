@@ -30,7 +30,7 @@ public class Ville {
      * lors de la sérialisation JSON.
      */
     @ManyToOne
-    @JoinColumn(name = "departement_id")
+    @JoinColumn(name = "departement_id", referencedColumnName = "code")
     @JsonIgnoreProperties("villes")
     private Departement departement;
 

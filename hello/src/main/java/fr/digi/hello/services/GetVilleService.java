@@ -1,0 +1,181 @@
+package fr.digi.hello.services;
+
+import fr.digi.hello.exceptionPersonal.FunctionalException;
+import fr.digi.hello.items.Departement;
+import fr.digi.hello.items.Ville;
+import fr.digi.hello.repository.DepartementRepository;
+import fr.digi.hello.repository.VilleRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Service métier pour la gestion des {@link Ville}.
+ * <p>
+ * Fournit des méthodes pour rechercher des villes par identifiant, nom, critères de population,
+ * ou selon leur département, avec gestion des exceptions fonctionnelles.
+ * </p>
+ */
+@Service
+public class GetVilleService {
+
+    private final VilleRepository villeRepository;
+    private final DepartementRepository departementRepository;
+
+    /**
+     * Constructeur avec injection des repositories nécessaires.
+     *
+     * @param villeRepository      repository pour accéder aux données des villes
+     * @param departementRepository repository pour accéder aux départements
+     */
+    public GetVilleService(VilleRepository villeRepository, DepartementRepository departementRepository) {
+        this.villeRepository = villeRepository;
+        this.departementRepository = departementRepository;
+    }
+
+    /**
+     * Récupère toutes les villes existantes.
+     *
+     * @return liste de toutes les {@link Ville}
+     */
+    public List<Ville> extractVilles() {
+        return villeRepository.findAll();
+    }
+
+    /**
+     * Recherche une ville par son identifiant.
+     *
+     * @param id identifiant unique de la ville
+     * @return ville trouvée ou {@code null} si aucune trouvée
+     */
+    public Ville extractVille(Long id) {
+        return villeRepository.findById(id).orElse(null);
+    }
+
+    /**
+     * Recherche les villes dont le nom commence par le préfixe donné (sensible à la casse).
+     *
+     * @param nom préfixe du nom recherché
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée
+     */
+    public List<Ville> findByNomStartingWith(String nom) throws FunctionalException {
+        List<Ville> villes = villeRepository.findByNomStartingWith(nom);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville dont le nom commence par " + nom + " n'a été trouvée");
+        }
+        return villes;
+    }
+
+    /**
+     * Recherche les villes dont la population est strictement supérieure à une valeur minimale.
+     *
+     * @param min population minimale exclue
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée
+     */
+    public List<Ville> findByPopulationGreaterThan(int min) throws FunctionalException {
+        List<Ville> villes = villeRepository.findByNbHabitantsGreaterThanOrderByNbHabitantsDesc(min);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville dont la population dépasse " + min + " habitants n'a été trouvée");
+        }
+        return villes;
+    }
+
+    /**
+     * Recherche les villes dont la population est comprise entre une valeur minimale et maximale.
+     *
+     * @param min borne minimale incluse
+     * @param max borne maximale incluse
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée ou plage invalide
+     */
+    public List<Ville> findByPopulationBetween(int min, int max) throws FunctionalException {
+        if (min > max) {
+            throw new FunctionalException("La plage minimale (" + min + ") est supérieure à la plage maximale (" + max + ")");
+        }
+        List<Ville> villes = villeRepository.findByNbHabitantsBetweenOrderByNbHabitantsDesc(min, max);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville ne se trouve dans la plage demandée entre " + min + " et " + max + " habitants");
+        }
+        return villes;
+    }
+
+    /**
+     * Recherche les villes d’un département donné par son code, dont la population est supérieure à un minimum.
+     *
+     * @param codeDepartement code du département
+     * @param min            population minimale exclue
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée
+     * @throws RuntimeException    si le département n’est pas trouvé
+     */
+    public List<Ville> findByDepartementAndPopulationGreaterThan(String codeDepartement, int min) throws FunctionalException {
+        Departement dept = departementRepository.findByCode(codeDepartement)
+                .orElseThrow(() -> new RuntimeException("Département non trouvé, code : " + codeDepartement));
+        List<Ville> villes = villeRepository.findByDepartementAndNbHabitantsGreaterThanOrderByNbHabitantsDesc(dept, min);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville dont la population dépasse " + min + " habitants n'a été trouvée dans le département " + codeDepartement);
+        }
+        return villes;
+    }
+
+    /**
+     * Recherche les villes d’un département donné par son code, dont la population est comprise entre min et max.
+     *
+     * @param codeDepartement code du département
+     * @param min            borne minimale incluse
+     * @param max            borne maximale incluse
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée ou plage invalide
+     * @throws RuntimeException    si le département n’est pas trouvé
+     */
+    public List<Ville> findByDepartementAndPopulationBetween(String codeDepartement, int min, int max) throws FunctionalException {
+        if (min > max) {
+            throw new FunctionalException("La plage minimale (" + min + ") est supérieure à la plage maximale (" + max + ")");
+        }
+        Departement dept = departementRepository.findByCode(codeDepartement)
+                .orElseThrow(() -> new RuntimeException("Département non trouvé, code : " + codeDepartement));
+        List<Ville> villes = villeRepository.findByDepartementAndNbHabitantsBetweenOrderByNbHabitantsDesc(dept, min, max);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville dont la population est comprise entre " + min + " et " + max + " habitants n'a été trouvée dans le département " + codeDepartement);
+        }
+        return villes;
+    }
+
+    /**
+     * Récupère les n villes les plus peuplées d’un département donné.
+     *
+     * @param codeDepartement code du département
+     * @param n              nombre de villes à retourner
+     * @return liste des villes correspondantes
+     * @throws FunctionalException si aucune ville trouvée
+     * @throws RuntimeException    si le département n’est pas trouvé
+     */
+    public List<Ville> findTopNVillesByDepartement(String codeDepartement, int n) throws FunctionalException {
+        Departement dept = departementRepository.findByCode(codeDepartement)
+                .orElseThrow(() -> new RuntimeException("Département non trouvé, code : " + codeDepartement));
+        List<Ville> villes = villeRepository.findTopNVillesByDepartementOrderByNbHabitantsDesc(dept, Pageable.ofSize(n));
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune ville dont la population dépasse " + n + " habitants n'a été trouvée dans le département " + codeDepartement);
+        }
+        return villes;
+    }
+
+    /**
+     * Recherche paginée de toutes les villes.
+     *
+     * @param pageable paramètres de pagination (page, taille)
+     * @return page de villes correspondante
+     * @throws FunctionalException si aucune ville trouvée dans la page demandée
+     */
+    public Page<Ville> findAllPaged(Pageable pageable) throws FunctionalException {
+        Page<Ville> villes = villeRepository.findAll(pageable);
+        if (villes.isEmpty()) {
+            throw new FunctionalException("Aucune page trouvée pour les paramètres : " + pageable);
+        }
+        return villes;
+    }
+}
