@@ -5,6 +5,11 @@ import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
 import fr.digi.hello.repository.DepartementRepository;
 import fr.digi.hello.repository.VilleRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
@@ -44,6 +49,12 @@ public class GetVilleService {
      *
      * @return liste de toutes les {@link Ville}
      */
+    @Operation(summary = "Récupère la liste de toutes les villes")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des villes au format JSON",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class)))
+    })
     public List<Ville> extractVilles() {
         return villeRepository.findAll();
     }

@@ -6,6 +6,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +47,14 @@ public class VilleService {
      * @param ville ville à sauvegarder
      * @return liste complète des villes après insertion
      */
+    @Operation(summary = "Crée une nouvelle ville")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "400", description = "Données invalides",
+                    content = @Content)
+    })
     public List<Ville> insertVille(Ville ville) {
         villeRepository.save(ville);
         return villeRepository.findAll();
@@ -56,6 +70,14 @@ public class VilleService {
      * @param villeModifie données modifiées à appliquer
      * @return liste complète des villes après modification
      */
+    @Operation(summary = "Met à jour une ville existante par son ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "404", description = "Ville non trouvée",
+                    content = @Content)
+    })
     public List<Ville> modifierVille(Long idVille, Ville villeModifie) {
         Optional<Ville> opt = villeRepository.findById(idVille);
         if (opt.isPresent()) {
@@ -114,6 +136,15 @@ public class VilleService {
      * @param idVille identifiant de la ville à supprimer
      * @return liste complète des villes après suppression
      */
+
+    @Operation(summary = "Supprime une ville par son identifiant")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "404", description = "Ville non trouvée",
+                    content = @Content)
+    })
     public List<Ville> supprimerVille(Long idVille) {
         villeRepository.deleteById(idVille);
         return villeRepository.findAll();
