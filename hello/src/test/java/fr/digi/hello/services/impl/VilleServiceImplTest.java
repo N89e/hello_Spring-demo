@@ -1,36 +1,50 @@
 package fr.digi.hello.services.impl;
 
-import fr.digi.hello.HelloApplicationTest;
+import fr.digi.hello.controleurs.VilleControleur;
+import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
+import fr.digi.hello.repository.VilleRepository;
+import fr.digi.hello.services.GetVilleService;
+import fr.digi.hello.services.VilleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(classes = HelloApplicationTest.class)
+@SpringBootTest()
 @ActiveProfiles("test")
-@Transactional
-public class VilleServiceImplTest {
+class VilleServiceImplTest {
+    @Autowired
+    private GetVilleService getVilleService;
 
     @Autowired
-    private VilleServiceImpl villeService;
+    private VilleService villeService;
 
     @Test
-    public void testInsertVille() {
-        Ville v = new Ville();
-        v.setNom("Testville");
-        v.setNbHabitants(1000);
-        // Ajouter d'autres propriétés si nécessaires...
-
-        List<Ville> villes = villeService.insertVille(v);
-        assertNotNull(villes);
-        assertTrue(villes.stream().anyMatch(vi -> "Testville".equals(vi.getNom())));
+    void extraireToutes() {
+        Iterable<Ville> villes = getVilleService.extractVilles();
+        assertTrue(villes.iterator().hasNext());
     }
 
-    // Autres tests métiers...
+    @Test
+    void ajoutVille() {
+        Departement dpt = new Departement();
+        Ville villeNew = new Ville();
+        villeNew.setNom("Marie");
+        villeNew.setNbHabitants(1200);
+
+        List<Ville> villesApresInsertion = villeService.insertVille(villeNew);
+
+        assertNotNull(villesApresInsertion);
+        assertTrue(
+                villesApresInsertion.stream().anyMatch(v -> "Marie".equals(v.getNom())),
+                "La ville insérée doit être présente dans la liste"
+        );
+    }
+
 }

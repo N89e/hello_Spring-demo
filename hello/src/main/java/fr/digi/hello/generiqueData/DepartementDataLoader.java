@@ -3,6 +3,8 @@ package fr.digi.hello.generiqueData;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.repository.DepartementRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +22,8 @@ import org.springframework.stereotype.Component;
  * </p>
  */
 @Component
-@Order(1)  // Définit l'ordre d'exécution si plusieurs CommandLineRunner coexistent
+@Order(1)
+@Profile("test")
 public class DepartementDataLoader implements CommandLineRunner {
 
     private final DepartementRepository departementRepository;

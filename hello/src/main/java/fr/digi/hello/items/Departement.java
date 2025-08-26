@@ -2,6 +2,9 @@ package fr.digi.hello.items;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.test.context.ActiveProfiles;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +15,8 @@ import java.util.List;
  */
 @Entity
 @Table(name = "departement")
+@SpringBootApplication
+@ActiveProfiles("test")
 public class Departement {
 
     @Id
