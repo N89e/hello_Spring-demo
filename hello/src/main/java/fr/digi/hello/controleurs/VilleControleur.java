@@ -2,6 +2,7 @@ package fr.digi.hello.controleurs;
 
 import fr.digi.hello.dto.VilleDto;
 import fr.digi.hello.exceptionPersonal.FunctionalException;
+import fr.digi.hello.export.VilleExport;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
@@ -49,6 +50,8 @@ public class VilleControleur implements VilleService {
     private final VilleService villeService;
     @Autowired
     private final GetVilleService getVilleService;
+    @Autowired
+    private final VilleExport villeExport;
 
     private final DepartementRepository departementRepository;
     private final VilleValidator villeValidator;
@@ -64,11 +67,13 @@ public class VilleControleur implements VilleService {
     public VilleControleur(VilleService villeService,
                            GetVilleServiceImpl getVilleService,
                            DepartementRepository departementRepository,
-                           VilleValidator villeValidator) {
+                           VilleValidator villeValidator,
+                           VilleExport villeExport) {
         this.villeService = villeService;
         this.getVilleService = getVilleService;
         this.departementRepository = departementRepository;
         this.villeValidator = villeValidator;
+        this.villeExport=villeExport;
     }
 
     /**
@@ -91,17 +96,6 @@ public class VilleControleur implements VilleService {
     /**
      * Export CSV des villes avec population strictement supérieure à une valeur minimale.
      *
-     * <p>La méthode génère un fichier CSV nommé
-     * "villes_population_min_{min}.csv" contenant les colonnes :</p>
-     * <ul>
-     *   <li>Nom</li>
-     *   <li>Population</li>
-     *   <li>Code Département</li>
-     *   <li>Nom Département</li>
-     * </ul>
-     *
-     * <p>Le fichier est envoyé en réponse HTTP en tant que pièce jointe à télécharger.</p>
-     *
      * @param min Population minimale (exclue) des villes à exporter
      * @param response HttpServletResponse utilisé pour écrire le fichier CSV en sortie
      * @throws FunctionalException si aucune ville ne correspond au critère
@@ -109,30 +103,8 @@ public class VilleControleur implements VilleService {
      */
     @GetMapping("/export/csv/{min}")
     public void getByPopMin(@PathVariable int min, HttpServletResponse response) throws FunctionalException, IOException {
-        List<Ville> villes = getVilleService.findByPopulationGreaterThan(min);
-        String filename = "villes_population_min_" + min + ".csv";
-
-        response.setContentType("text/csv");
-        response.setCharacterEncoding("UTF-8");
-        response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
-
-        try (PrintWriter writer = response.getWriter()) {
-            writer.write('\uFEFF');
-            writer.println("Nom;Population;Code Département;Nom Département");
-
-            for (Ville ville : villes) {
-                String line = String.format(
-                        "\"%s\";%d;\"%s\";\"%s\"",
-                        ville.getNom().replace("\"", "\"\""), // Échapper les guillemets doubles dans les noms
-                        ville.getNbHabitants(),
-                        ville.getDepartement().getCode(),
-                        ville.getDepartement().getNom().replace("\"", "\"\"")
-                );
-                writer.println(line);
-            }
-        }
-        response.flushBuffer();;
-        }
+        villeExport.getExportByPopMin(min, response);
+    }
 
     /**
      * Recherche des villes par début de nom.
