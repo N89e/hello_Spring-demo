@@ -3,12 +3,11 @@ package fr.digi.hello.controleurs;
 import fr.digi.hello.dto.DepartementDto;
 import fr.digi.hello.dto.VilleDto;
 import fr.digi.hello.exceptionPersonal.FunctionalException;
-import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
 import fr.digi.hello.items.Departement;
-import fr.digi.hello.services.DepartementService;
-import fr.digi.hello.services.GetDepartementService;
-import fr.digi.hello.services.GetVilleService;
+import fr.digi.hello.services.impl.DepartementServiceImpl;
+import fr.digi.hello.services.impl.GetDepartementServiceImpl;
+import fr.digi.hello.services.impl.GetVilleServiceImpl;
 import fr.digi.hello.validators.DepartementValidator;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
@@ -29,14 +28,14 @@ import java.util.List;
 @Validated
 public class DepartementControleur {
 
-    private final GetVilleService getVilleService;
-    private final DepartementService departementService;
-    private final GetDepartementService getDepartementService;
+    private final GetVilleServiceImpl getVilleService;
+    private final DepartementServiceImpl departementService;
+    private final GetDepartementServiceImpl getDepartementService;
     private final DepartementValidator departementValidator;
 
-    public DepartementControleur(GetVilleService getVilleService,
-                                 DepartementService departementService,
-                                 GetDepartementService getDepartementService,
+    public DepartementControleur(GetVilleServiceImpl getVilleService,
+                                 DepartementServiceImpl departementService,
+                                 GetDepartementServiceImpl getDepartementService,
                                  DepartementValidator departementValidator) {
         this.getVilleService = getVilleService;
         this.departementService = departementService;

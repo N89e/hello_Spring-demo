@@ -7,13 +7,21 @@ import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
 import fr.digi.hello.repository.DepartementRepository;
 import fr.digi.hello.services.GetVilleService;
+import fr.digi.hello.services.impl.GetVilleServiceImpl;
 import fr.digi.hello.services.VilleService;
 import fr.digi.hello.validators.VilleValidator;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,10 +39,14 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/villes")
-public class VilleControleur {
+@Validated
+public class VilleControleur implements VilleService {
 
+    @Autowired
     private final VilleService villeService;
+    @Autowired
     private final GetVilleService getVilleService;
+
     private final DepartementRepository departementRepository;
     private final VilleValidator villeValidator;
 
@@ -47,7 +59,7 @@ public class VilleControleur {
      * @param villeValidator        validateur personnalisé pour les villes
      */
     public VilleControleur(VilleService villeService,
-                           GetVilleService getVilleService,
+                           GetVilleServiceImpl getVilleService,
                            DepartementRepository departementRepository,
                            VilleValidator villeValidator) {
         this.villeService = villeService;
@@ -61,6 +73,12 @@ public class VilleControleur {
      *
      * @return Liste des villes sous forme de {@link VilleDto}
      */
+    @Operation(summary = "Récupère la liste de toutes les villes")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des villes au format JSON",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class)))
+    })
     @GetMapping
     public List<VilleDto> getAllVilles() {
         List<Ville> villes = getVilleService.extractVilles();
@@ -74,7 +92,7 @@ public class VilleControleur {
      * @return Liste des {@link Ville} correspondantes
      * @throws FunctionalException si une erreur métier survient
      */
-    @GetMapping("/villes/nom")
+    @GetMapping("/nom")
     public ResponseEntity<?> getByNom(@RequestParam String nom) throws FunctionalException {
         List<Ville> villes = getVilleService.findByNomStartingWith(nom);
         return ResponseEntity.ok(villes);
@@ -158,7 +176,7 @@ public class VilleControleur {
      * @return Une page d’objets {@link Ville}
      * @throws FunctionalException si une erreur survient
      */
-    @GetMapping("/villes/paged")
+    @GetMapping("/paged")
     public Page<Ville> getAllPaged(@RequestParam(defaultValue = "0") int page,
                                    @RequestParam(defaultValue = "20") int size) throws FunctionalException  {
         Page<Ville> villes = getVilleService.findAllPaged(PageRequest.of(page, size));
@@ -173,6 +191,14 @@ public class VilleControleur {
      * @param bindingResult résultat de la validation
      * @return Liste mise à jour des {@link VilleDto} ou erreurs de validation
      */
+    @Operation(summary = "Crée une nouvelle ville")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "400", description = "Données invalides",
+                    content = @Content)
+    })
     @PostMapping
     public ResponseEntity<?> createVille(@Valid @RequestBody VilleDto villeDto, BindingResult bindingResult) {
 
@@ -253,6 +279,14 @@ public class VilleControleur {
      * @param bindingResult résultat de validation
      * @return Liste mise à jour des {@link VilleDto} ou erreurs
      */
+    @Operation(summary = "Met à jour une ville existante par son ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "404", description = "Ville non trouvée",
+                    content = @Content)
+    })
     @PutMapping("/{id}")
     public ResponseEntity<?> updateVille(@PathVariable Long id,
                                          @Valid @RequestBody VilleDto villeDto,
@@ -307,10 +341,43 @@ public class VilleControleur {
      * @param id identifiant de la ville
      * @return Liste mise à jour des {@link VilleDto}
      */
+    @Operation(summary = "Supprime une ville par son identifiant")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste mise à jour des villes",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = Ville.class))),
+            @ApiResponse(responseCode = "404", description = "Ville non trouvée",
+                    content = @Content)
+    })
     @DeleteMapping("/{id}")
     public ResponseEntity<List<VilleDto>> deleteVilleById(@PathVariable Long id) {
         List<Ville> villes = villeService.supprimerVille(id);
         List<VilleDto> dtos = villes.stream().map(MapperUtil::toVilleDto).toList();
         return ResponseEntity.ok(dtos);
+    }
+
+    @Override
+    public List<Ville> insertVille(Ville ville) {
+        return List.of();
+    }
+
+    @Override
+    public List<Ville> modifierVille(Long idVille, Ville villeModifie) {
+        return List.of();
+    }
+
+    @Override
+    public List<Ville> modifierVilleParNom(String nom, Ville villeModifiee) {
+        return List.of();
+    }
+
+    @Override
+    public List<Ville> supprimerVille(Long idVille) {
+        return List.of();
+    }
+
+    @Override
+    public List<Ville> supprimerVilleParNom(String nom) {
+        return List.of();
     }
 }

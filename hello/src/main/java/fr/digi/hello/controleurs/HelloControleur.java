@@ -1,6 +1,6 @@
 package fr.digi.hello.controleurs;
 
-import fr.digi.hello.services.HelloService;
+import fr.digi.hello.services.impl.HelloServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,7 +18,7 @@ public class HelloControleur {
      * Service injecté fournissant les messages de salutation.
      */
     @Autowired
-    private HelloService helloService;
+    private HelloServiceImpl helloService;
 
     /// Endpoint GET pour obtenir un message de salutation.
     ///
