@@ -1,9 +1,14 @@
 package fr.digi.hello.validators;
 
 import fr.digi.hello.dto.DepartementDto;
+import fr.digi.hello.exceptionPersonal.FunctionalException;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
+
+import java.util.Locale;
 
 /**
  * Validateur personnalisé pour les {@link DepartementDto}.
@@ -19,6 +24,11 @@ import org.springframework.validation.Validator;
 @Component
 public class DepartementValidator implements Validator {
 
+    private final MessageSource messageSource;
+
+    public DepartementValidator(MessageSource messageSource){
+        this.messageSource = messageSource;
+    }
     /**
      * Indique si ce validateur peut s’appliquer à la classe donnée.
      *
@@ -49,7 +59,9 @@ public class DepartementValidator implements Validator {
 
         // Validation du code département
         if (departementDto.getCode() == null || departementDto.getCode().trim().isEmpty()) {
-            errors.rejectValue("code", "CodeDptVide", "Le code du département ne peut pas être vide");
+            Locale locale = LocaleContextHolder.getLocale();
+            String msg = messageSource.getMessage("departement.code.empty", new Object[]{departementDto.getCode()}, locale);
+            errors.rejectValue("code", "CodeDptVide", msg);
         }
 
         // Validation du nom de département

@@ -5,10 +5,13 @@ import fr.digi.hello.items.Departement;
 import fr.digi.hello.repository.DepartementRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -26,14 +29,16 @@ public class GetDepartementService {
     private EntityManager entityManager;
 
     private final DepartementRepository departementRepository;
+    private final MessageSource messageSource;
 
     /**
      * Constructeur avec injection du {@link DepartementRepository}.
      *
      * @param departementRepository repository utilisé pour les accès aux départements
      */
-    public GetDepartementService(DepartementRepository departementRepository) {
+    public GetDepartementService(DepartementRepository departementRepository, MessageSource messageSource) {
         this.departementRepository = departementRepository;
+        this.messageSource = messageSource;
     }
 
     /**
@@ -45,7 +50,9 @@ public class GetDepartementService {
     public Optional<Departement> findByCode(String code) throws FunctionalException {
         Optional<Departement> dpt = departementRepository.findByCode(code);
         if (dpt.isEmpty()) {
-            throw new FunctionalException("Aucun département trouvé !");
+            Locale locale = LocaleContextHolder.getLocale();
+            String msg = messageSource.getMessage("departement.notfound", new Object[]{code}, locale);
+            throw new FunctionalException(msg);
         }
         return dpt;
     }
