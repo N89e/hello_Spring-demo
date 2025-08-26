@@ -1,6 +1,7 @@
 package fr.digi.hello.items;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.itextpdf.layout.element.IBlockElement;
 import jakarta.persistence.*;
 
 /**

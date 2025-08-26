@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 
 /**
@@ -84,6 +87,52 @@ public class VilleControleur implements VilleService {
         List<Ville> villes = getVilleService.extractVilles();
         return villes.stream().map(MapperUtil::toVilleDto).toList();
     }
+
+    /**
+     * Export CSV des villes avec population strictement supérieure à une valeur minimale.
+     *
+     * <p>La méthode génère un fichier CSV nommé
+     * "villes_population_min_{min}.csv" contenant les colonnes :</p>
+     * <ul>
+     *   <li>Nom</li>
+     *   <li>Population</li>
+     *   <li>Code Département</li>
+     *   <li>Nom Département</li>
+     * </ul>
+     *
+     * <p>Le fichier est envoyé en réponse HTTP en tant que pièce jointe à télécharger.</p>
+     *
+     * @param min Population minimale (exclue) des villes à exporter
+     * @param response HttpServletResponse utilisé pour écrire le fichier CSV en sortie
+     * @throws FunctionalException si aucune ville ne correspond au critère
+     * @throws IOException en cas d'erreur lors de l'écriture de la réponse
+     */
+    @GetMapping("/export/csv/{min}")
+    public void getByPopMin(@PathVariable int min, HttpServletResponse response) throws FunctionalException, IOException {
+        List<Ville> villes = getVilleService.findByPopulationGreaterThan(min);
+        String filename = "villes_population_min_" + min + ".csv";
+
+        response.setContentType("text/csv");
+        response.setCharacterEncoding("UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+
+        try (PrintWriter writer = response.getWriter()) {
+            writer.write('\uFEFF');
+            writer.println("Nom;Population;Code Département;Nom Département");
+
+            for (Ville ville : villes) {
+                String line = String.format(
+                        "\"%s\";%d;\"%s\";\"%s\"",
+                        ville.getNom().replace("\"", "\"\""), // Échapper les guillemets doubles dans les noms
+                        ville.getNbHabitants(),
+                        ville.getDepartement().getCode(),
+                        ville.getDepartement().getNom().replace("\"", "\"\"")
+                );
+                writer.println(line);
+            }
+        }
+        response.flushBuffer();;
+        }
 
     /**
      * Recherche des villes par début de nom.

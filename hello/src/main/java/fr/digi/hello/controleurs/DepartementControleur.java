@@ -1,14 +1,27 @@
 package fr.digi.hello.controleurs;
 
+import com.itextpdf.io.font.constants.StandardFonts;
+import com.itextpdf.kernel.font.PdfFont;
+import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.element.Text;
+import com.itextpdf.layout.properties.TextAlignment;
 import fr.digi.hello.dto.DepartementDto;
 import fr.digi.hello.dto.VilleDto;
 import fr.digi.hello.exceptionPersonal.FunctionalException;
+import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.services.impl.DepartementServiceImpl;
 import fr.digi.hello.services.impl.GetDepartementServiceImpl;
 import fr.digi.hello.services.impl.GetVilleServiceImpl;
 import fr.digi.hello.validators.DepartementValidator;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -82,6 +95,65 @@ public class DepartementControleur {
         Departement departement = getDepartementService.extractDepartement(nom)
                 .orElseThrow(() -> new FunctionalException("Département non trouvé avec nom: " + nom));
         return ResponseEntity.ok(MapperUtil.toDepartementDto(departement));
+    }
+
+    /**
+     * Exporte au format PDF les informations d'un département spécifié par son code.
+     *
+     * <p>Le PDF contient :</p>
+     * <ul>
+     *     <li>Le code du département</li>
+     *     <li>Le nom du département</li>
+     *     <li>Une table listant les villes du département avec leur nom et leur population</li>
+     * </ul>
+     *
+     * <p>Le fichier PDF est envoyé directement en réponse HTTP, avec un header
+     * Content-Disposition pour forcer le téléchargement.</p>
+     *
+     * @param code Code du département à exporter
+     * @param response HttpServletResponse pour écrire le flux PDF en sortie
+     * @throws FunctionalException si le département identifié par le code n'existe pas
+     * @throws Exception pour toutes autres erreurs lors de la génération du PDF
+     */
+    @GetMapping("/export/pdf/{code}")
+    public void exportDepartementPdf(@PathVariable String code, HttpServletResponse response) throws Exception {
+        Departement departement = getDepartementService.findByCode(code)
+                .orElseThrow(() -> new FunctionalException("departement.notfound"));
+
+        List<Ville> villes = departement.getVilles(); // ou charger via service si relation bidirectionnelle instanciée
+
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=departement_" + code + ".pdf");
+
+        PdfWriter writer = new PdfWriter(response.getOutputStream());
+        PdfDocument pdfDoc = new PdfDocument(writer);
+        Document document = new Document(pdfDoc);
+        PdfFont fontBold = PdfFontFactory.createFont(StandardFonts.HELVETICA_BOLD);
+
+        document.add(new Paragraph("Détails du département")
+                .setBold().setFontSize(16).setMarginBottom(10));
+
+        document.add(new Paragraph("Code : " + departement.getCode()));
+        document.add(new Paragraph("Nom : " + departement.getNom()).setMarginBottom(15));
+
+        Table table = new Table(new float[]{4, 2});
+        table.addHeaderCell(new Cell()
+                .add(new Paragraph("Nom de la ville").setFont(fontBold))
+                .setTextAlignment(TextAlignment.CENTER));
+        table.addHeaderCell(new Cell()
+                .add(new Paragraph("Population").setFont(fontBold))
+                .setTextAlignment(TextAlignment.CENTER));
+
+        for (Ville ville : villes) {
+            table.addCell(new Cell().add(new Paragraph(ville.getNom())));
+            table.addCell(new Cell().add(new Paragraph(String.valueOf(ville.getNbHabitants()))));
+        }
+
+
+        document.add(table);
+
+        document.close();
+        response.flushBuffer();
     }
 
     /**
