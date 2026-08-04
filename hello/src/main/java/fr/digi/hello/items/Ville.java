@@ -1,7 +1,10 @@
 package fr.digi.hello.items;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.itextpdf.layout.element.IBlockElement;
 import jakarta.persistence.*;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Entité JPA représentant une ville.
@@ -10,6 +13,8 @@ import jakarta.persistence.*;
  */
 @Entity
 @Table(name = "villes")
+@SpringBootApplication
+@ActiveProfiles("test")
 public class Ville {
 
     /** Identifiant unique de la ville (auto-généré). */

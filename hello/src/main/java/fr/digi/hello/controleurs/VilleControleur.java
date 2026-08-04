@@ -2,6 +2,7 @@ package fr.digi.hello.controleurs;
 
 import fr.digi.hello.dto.VilleDto;
 import fr.digi.hello.exceptionPersonal.FunctionalException;
+import fr.digi.hello.export.VilleExport;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -24,6 +26,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 
 /**
@@ -46,6 +50,8 @@ public class VilleControleur implements VilleService {
     private final VilleService villeService;
     @Autowired
     private final GetVilleService getVilleService;
+    @Autowired
+    private final VilleExport villeExport;
 
     private final DepartementRepository departementRepository;
     private final VilleValidator villeValidator;
@@ -61,11 +67,13 @@ public class VilleControleur implements VilleService {
     public VilleControleur(VilleService villeService,
                            GetVilleServiceImpl getVilleService,
                            DepartementRepository departementRepository,
-                           VilleValidator villeValidator) {
+                           VilleValidator villeValidator,
+                           VilleExport villeExport) {
         this.villeService = villeService;
         this.getVilleService = getVilleService;
         this.departementRepository = departementRepository;
         this.villeValidator = villeValidator;
+        this.villeExport=villeExport;
     }
 
     /**
@@ -83,6 +91,19 @@ public class VilleControleur implements VilleService {
     public List<VilleDto> getAllVilles() {
         List<Ville> villes = getVilleService.extractVilles();
         return villes.stream().map(MapperUtil::toVilleDto).toList();
+    }
+
+    /**
+     * Export CSV des villes avec population strictement supérieure à une valeur minimale.
+     *
+     * @param min Population minimale (exclue) des villes à exporter
+     * @param response HttpServletResponse utilisé pour écrire le fichier CSV en sortie
+     * @throws FunctionalException si aucune ville ne correspond au critère
+     * @throws IOException en cas d'erreur lors de l'écriture de la réponse
+     */
+    @GetMapping("/export/csv/{min}")
+    public void getByPopMin(@PathVariable int min, HttpServletResponse response) throws FunctionalException, IOException {
+        villeExport.getExportByPopMin(min, response);
     }
 
     /**

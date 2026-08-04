@@ -5,6 +5,8 @@ import fr.digi.hello.items.Ville;
 import fr.digi.hello.repository.DepartementRepository;
 import fr.digi.hello.repository.VilleRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +32,8 @@ import java.io.InputStreamReader;
  * </p>
  */
 @Component
-@Order(2)  // S’exécute après le loader des départements (ordre 1)
+@Order(2)
+@Profile("test")
 public class VilleDataLoader implements CommandLineRunner {
 
     private final VilleRepository villeRepository;

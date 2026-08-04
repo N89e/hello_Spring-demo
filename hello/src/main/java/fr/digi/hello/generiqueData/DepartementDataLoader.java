@@ -3,6 +3,8 @@ package fr.digi.hello.generiqueData;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.repository.DepartementRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +22,8 @@ import org.springframework.stereotype.Component;
  * </p>
  */
 @Component
-@Order(1)  // Définit l'ordre d'exécution si plusieurs CommandLineRunner coexistent
+@Order(1)
+@Profile("test")
 public class DepartementDataLoader implements CommandLineRunner {
 
     private final DepartementRepository departementRepository;
@@ -47,15 +50,15 @@ public class DepartementDataLoader implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (departementRepository.count() == 0) {
-            departementRepository.save(new Departement(null, "Ain", "1"));
-            departementRepository.save(new Departement(null, "Aisne", "2"));
-            departementRepository.save(new Departement(null, "Allier", "3"));
-            departementRepository.save(new Departement(null, "Alpes-de-Haute-Provence", "4"));
-            departementRepository.save(new Departement(null, "Hautes-Alpes", "5"));
-            departementRepository.save(new Departement(null, "Alpes-Maritimes", "6"));
-            departementRepository.save(new Departement(null, "Ardèche", "7"));
-            departementRepository.save(new Departement(null, "Ardennes", "8"));
-            departementRepository.save(new Departement(null, "Ariège", "9"));
+            departementRepository.save(new Departement(null, "Ain", "01"));
+            departementRepository.save(new Departement(null, "Aisne", "02"));
+            departementRepository.save(new Departement(null, "Allier", "03"));
+            departementRepository.save(new Departement(null, "Alpes-de-Haute-Provence", "04"));
+            departementRepository.save(new Departement(null, "Hautes-Alpes", "05"));
+            departementRepository.save(new Departement(null, "Alpes-Maritimes", "06"));
+            departementRepository.save(new Departement(null, "Ardèche", "07"));
+            departementRepository.save(new Departement(null, "Ardennes", "08"));
+            departementRepository.save(new Departement(null, "Ariège", "09"));
             departementRepository.save(new Departement(null, "Aube", "10"));
             departementRepository.save(new Departement(null, "Aude", "11"));
             departementRepository.save(new Departement(null, "Aveyron", "12"));

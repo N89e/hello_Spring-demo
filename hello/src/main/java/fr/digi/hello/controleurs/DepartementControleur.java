@@ -1,14 +1,28 @@
 package fr.digi.hello.controleurs;
 
+import com.itextpdf.io.font.constants.StandardFonts;
+import com.itextpdf.kernel.font.PdfFont;
+import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.element.Text;
+import com.itextpdf.layout.properties.TextAlignment;
 import fr.digi.hello.dto.DepartementDto;
 import fr.digi.hello.dto.VilleDto;
 import fr.digi.hello.exceptionPersonal.FunctionalException;
+import fr.digi.hello.export.DepartementExport;
+import fr.digi.hello.items.Ville;
 import fr.digi.hello.mappers.MapperUtil;
 import fr.digi.hello.items.Departement;
 import fr.digi.hello.services.impl.DepartementServiceImpl;
 import fr.digi.hello.services.impl.GetDepartementServiceImpl;
 import fr.digi.hello.services.impl.GetVilleServiceImpl;
 import fr.digi.hello.validators.DepartementValidator;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
@@ -32,15 +46,18 @@ public class DepartementControleur {
     private final DepartementServiceImpl departementService;
     private final GetDepartementServiceImpl getDepartementService;
     private final DepartementValidator departementValidator;
+    private final DepartementExport departementExport;
 
     public DepartementControleur(GetVilleServiceImpl getVilleService,
                                  DepartementServiceImpl departementService,
                                  GetDepartementServiceImpl getDepartementService,
-                                 DepartementValidator departementValidator) {
+                                 DepartementValidator departementValidator,
+                                 DepartementExport departementExport) {
         this.getVilleService = getVilleService;
         this.departementService = departementService;
         this.getDepartementService = getDepartementService;
         this.departementValidator = departementValidator;
+        this.departementExport = departementExport;
     }
 
     /**
@@ -82,6 +99,20 @@ public class DepartementControleur {
         Departement departement = getDepartementService.extractDepartement(nom)
                 .orElseThrow(() -> new FunctionalException("Département non trouvé avec nom: " + nom));
         return ResponseEntity.ok(MapperUtil.toDepartementDto(departement));
+    }
+
+    /**
+     * Exporte au format PDF les informations d'un département spécifié par son code.
+     *
+     *
+     * @param code Code du département à exporter
+     * @param response HttpServletResponse pour écrire le flux PDF en sortie
+     * @throws FunctionalException si le département identifié par le code n'existe pas
+     * @throws Exception pour toutes autres erreurs lors de la génération du PDF
+     */
+    @GetMapping("/export/pdf/{code}")
+    public void exportDepartementPdf(@PathVariable String code, HttpServletResponse response) throws Exception {
+        departementExport.exportDepartementPdf(code, response);
     }
 
     /**
